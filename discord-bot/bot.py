@@ -35,7 +35,7 @@ class Himora(commands.Bot):
 
     async def on_ready(self) -> None:
         await self.change_presence(activity=discord.Activity(
-            type=discord.ActivityType.listening, name="Himo ✦ /rank"))
+            type=discord.ActivityType.listening, name="Himora 🕷 /rank"))
         logging.info("Вошёл как %s, серверов: %d", self.user, len(self.guilds))
 
 

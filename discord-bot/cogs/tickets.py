@@ -12,10 +12,10 @@ class TicketControlView(discord.ui.View):
     def __init__(self) -> None:
         super().__init__(timeout=None)
 
-    @discord.ui.button(label="Закрыть тикет", emoji="🔒", style=discord.ButtonStyle.danger,
+    @discord.ui.button(label="закрыть", emoji="⛓", style=discord.ButtonStyle.danger,
                        custom_id="himora:ticket_close")
     async def close(self, interaction: discord.Interaction, _b: discord.ui.Button) -> None:
-        await interaction.response.send_message("🔒 Тикет закроется через 5 секунд…")
+        await interaction.response.send_message("⛓ закрываю через 5 секунд…")
         if logs := get_channel(interaction.guild, "logs"):
             await logs.send(embed=embed("🎫 Тикет закрыт",
                                         f"`{interaction.channel.name}` закрыл {interaction.user.mention}",
@@ -28,11 +28,11 @@ class TicketPanelView(discord.ui.View):
     def __init__(self) -> None:
         super().__init__(timeout=None)
 
-    @discord.ui.button(label="Открыть тикет", emoji="🎫", style=discord.ButtonStyle.primary,
+    @discord.ui.button(label="открыть тикет", emoji="🕯", style=discord.ButtonStyle.danger,
                        custom_id="himora:ticket_open")
     async def open(self, interaction: discord.Interaction, _b: discord.ui.Button) -> None:
         guild, user = interaction.guild, interaction.user
-        name = f"🎫・{user.name}"[:90].lower()
+        name = f"🎫┃{user.name}"[:90].lower()
         if existing := discord.utils.get(guild.text_channels, name=name):
             return await interaction.response.send_message(f"У тебя уже открыт тикет: {existing.mention}", ephemeral=True)
 
@@ -51,8 +51,8 @@ class TicketPanelView(discord.ui.View):
         mod = get_role(guild, "mod")
         await channel.send(
             content=f"{user.mention} {mod.mention if mod else ''}",
-            embed=embed("🎫 Тикет открыт",
-                        "Опиши, что случилось — команда скоро ответит.\nКогда всё решится, нажми кнопку ниже."),
+            embed=embed("⛓ тикет открыт",
+                        "опиши, что случилось. надзор скоро ответит.\nкогда всё решится — нажми кнопку."),
             view=TicketControlView())
         await interaction.response.send_message(f"Готово: {channel.mention}", ephemeral=True)
 

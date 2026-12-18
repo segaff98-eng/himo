@@ -20,7 +20,7 @@ class Voice(commands.Cog):
             ow[member] = discord.PermissionOverwrite(manage_channels=True, move_members=True,
                                                      mute_members=True, connect=True, view_channel=True)
             channel = await guild.create_voice_channel(
-                f"🎧 {member.display_name}", category=hub.category, overwrites=ow,
+                f"🕸 {member.display_name}", category=hub.category, overwrites=ow,
                 reason="Личный войс")
             temp.append(channel.id)
             store.save()

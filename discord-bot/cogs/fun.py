@@ -1,4 +1,4 @@
-"""Развлекательные команды в стиле Himo."""
+"""Развлекательные команды."""
 import hashlib
 import random
 
@@ -9,36 +9,34 @@ from discord.ext import commands
 import config
 from storage import embed
 
-ANSWERS = ["Однозначно да ✦", "Звёзды говорят да 🌙", "Скорее да", "Спроси позже…",
-           "Даже не думай", "Нет 💀", "50 на 50", "Сто процентов", "Сомневаюсь", "Гиас говорит: да 👁"]
+ANSWERS = config.BALL_ANSWERS
 
 
 class Fun(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
-    @app_commands.command(description="Совместимость двух людей 💜")
+    @app_commands.command(description="Совместимость двух людей 🩸")
     async def ship(self, interaction: discord.Interaction, first: discord.Member,
                    second: discord.Member | None = None) -> None:
         second = second or interaction.user
         ids = "".join(sorted([str(first.id), str(second.id)]))
         pct = int(hashlib.md5(ids.encode()).hexdigest(), 16) % 101  # всегда одинаково для пары
-        bar = "💜" * (pct // 10) + "🖤" * (10 - pct // 10)
-        verdict = ("Это судьба ✦" if pct > 85 else "Есть искра 🔥" if pct > 60 else
-                   "Можно попробовать" if pct > 35 else "Лучше остаться друзьями 💀")
+        bar = "🩸" * (pct // 10) + "🕸" * (10 - pct // 10)
+        verdict = next(text for limit, text in config.SHIP_VERDICTS if pct >= limit)
         name = first.display_name[: len(first.display_name) // 2] + second.display_name[len(second.display_name) // 2:]
         await interaction.response.send_message(embed=embed(
-            f"💘 {first.display_name} × {second.display_name}",
-            f"**{pct}%** · {verdict}\n{bar}\nИмя пары: **{name}**"))
+            f"🕸 {first.display_name} × {second.display_name}",
+            f"**{pct}%** · {verdict}\n{bar}\nимя пары: **{name}**"))
 
     @app_commands.command(name="шар", description="Магический шар ответит на вопрос")
     async def ball(self, interaction: discord.Interaction, вопрос: str) -> None:
         await interaction.response.send_message(embed=embed(
-            f"🔮 {вопрос[:200]}", f"**{random.choice(ANSWERS)}**", config.COLOR_DARK))
+            f"🕯 {вопрос[:200]}", f"**{random.choice(ANSWERS)}**", config.COLOR_DARK))
 
     @app_commands.command(name="монетка", description="Орёл или решка")
     async def coin(self, interaction: discord.Interaction) -> None:
-        await interaction.response.send_message(f"🪙 **{random.choice(['Орёл', 'Решка'])}**")
+        await interaction.response.send_message(f"🪙 **{random.choice(['орёл', 'решка'])}**")
 
     @app_commands.command(name="ролл", description="Случайное число")
     async def roll(self, interaction: discord.Interaction, до: app_commands.Range[int, 2, 1_000_000] = 100) -> None:

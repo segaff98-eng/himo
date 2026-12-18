@@ -80,7 +80,7 @@ class Setup(commands.Cog):
             role, new = await self.ensure_role(guild, name, color, hoist=lvl >= 35)
             ordered.append(role); log += [f"роль {name}"] if new else []
         for name, _emoji, _desc in config.SELF_ROLES.values():
-            role, new = await self.ensure_role(guild, name, mentionable=name.startswith(("🔔", "🎉")))
+            role, new = await self.ensure_role(guild, name, mentionable=name.startswith(("🔔", "🕯")))
             ordered.append(role); log += [f"роль {name}"] if new else []
         for key in ("bots", "member"):
             r = config.ROLES[key]
@@ -146,44 +146,42 @@ class Setup(commands.Cog):
     async def setup_panels(self, guild: discord.Guild) -> None:
         ch = lambda k: (c.mention if (c := get_channel(guild, k)) else f"#{k}")
 
-        hello = embed(f"✦ Добро пожаловать в {config.SERVER_NAME}",
-                      "Дом для тех, кто делает и смотрит эдиты в **Himo**, слушает музыку "
-                      "и просто хочет нормально пообщаться.\n\u200b")
-        hello.add_field(name="① Правила", value=f"Прочитай {ch('rules')} и нажми кнопку", inline=True)
-        hello.add_field(name="② Роли", value=f"Выбери интересы в {ch('roles')}", inline=True)
-        hello.add_field(name="③ Общайся", value=f"Залетай в {ch('chat')}", inline=True)
-        hello.add_field(name="✦ Куда что", inline=False, value=(
-            f"{ch('edits')} — твои эдиты из Himo\n"
-            f"{ch('music')} — что слушаешь\n"
-            f"{ch('ideas')} — идеи треков и фич (с голосованием)\n"
-            f"{ch('tickets')} — связь с админами\n"
-            f"**➕ Создать войс** — личный голосовой канал в один клик\n"
+        hello = embed(config.WELCOME_TITLE, config.WELCOME_TEXT)
+        hello.add_field(name="i. правила", value=f"прочитай {ch('rules')} и нажми кнопку", inline=True)
+        hello.add_field(name="ii. роли", value=f"выбери себя в {ch('roles')}", inline=True)
+        hello.add_field(name="iii. говори", value=f"дальше — {ch('chat')}", inline=True)
+        hello.add_field(name="🕸 где что", inline=False, value=(
+            f"{ch('edits')} — твои эдиты из himo\n"
+            f"{ch('music')} — что играет в наушниках\n"
+            f"{ch('ideas')} — идеи треков и фич, с голосованием\n"
+            f"{ch('tickets')} — если что-то не так\n"
+            f"**🕸 создать комнату** — свой голосовой, исчезает, когда все уйдут\n"
             f"{ch('commands')} — `/rank` `/daily` `/ship` `/шар` `/опрос`"))
         if guild.icon:
             hello.set_thumbnail(url=guild.icon.url)
         await self.post_panel(guild, "welcome", [hello])
 
-        rules = embed("📜 Правила сервера", color=config.COLOR_DARK)
+        rules = embed("⛓ правила", color=config.COLOR_DARK)
         for i, (title, text) in enumerate(config.RULES, 1):
             rules.add_field(name=f"{i}. {title}", value=text, inline=False)
-        rules.add_field(name="\u200b", value="Нарушение → предупреждение → тайм-аут → бан. "
-                        "Незнание правил не освобождает 💜", inline=False)
+        rules.add_field(name="\u200b", value="нарушение → предупреждение → тайм-аут → бан.\n"
+                        "незнание правил не освобождает.", inline=False)
         if config.VERIFICATION:
-            rules.description = "Нажми **«Принимаю»** внизу — откроются все каналы."
+            rules.description = "прочитал — нажми кнопку внизу. остальное откроется."
         await self.post_panel(guild, "rules", [rules], VerifyView() if config.VERIFICATION else None)
 
-        roles = embed("🎭 Выбери свои роли",
-                      "\n".join(f"{e} **{n}** — {d}" for n, e, d in config.SELF_ROLES.values())
-                      + "\n\nВыбор можно менять сколько угодно. Пустой выбор снимает все роли.")
-        lvl = embed("🌙 Роли за активность",
-                    "\n".join(f"`Lv.{l:>2}` → **{n}**" for l, (n, _) in sorted(config.LEVEL_ROLES.items()))
-                    + f"\n\nОпыт капает за сообщения. Смотри свой: `/rank`, топ: `/top`.",
+        roles = embed("🥀 кто ты",
+                      "\n".join(f"{e} **{n.split(' ', 1)[-1]}** — {d}" for n, e, d in config.SELF_ROLES.values())
+                      + "\n\nменять можно сколько угодно. пустой выбор снимает всё.")
+        lvl = embed("🩸 уровни",
+                    "\n".join(f"`lv.{l:>2}` → **{n}**" for l, (n, _) in sorted(config.LEVEL_ROLES.items()))
+                    + "\n\nопыт капает за сообщения. свой — `/rank`, топ — `/top`.",
                     color=config.COLOR_DARK)
         await self.post_panel(guild, "roles", [roles, lvl], RolesView())
 
-        tickets = embed("🎫 Поддержка",
-                        "Нужна помощь админов, хочешь пожаловаться или предложить сотрудничество?\n"
-                        "Нажми кнопку — создастся приватный канал, видимый только тебе и команде.")
+        tickets = embed("⛓ тикеты",
+                        "жалоба, вопрос к админам или сотрудничество.\n"
+                        "нажми кнопку — откроется закрытый канал. видят только ты и надзор.")
         await self.post_panel(guild, "tickets", [tickets], TicketPanelView())
 
     @app_commands.command(name="setup", description="Собрать/обновить оформление сервера по шаблону Himora")
@@ -226,7 +224,7 @@ class Setup(commands.Cog):
             return
 
         done = "\n".join(f"• {x}" for x in log[:40]) or "всё уже было на месте — обновил права и панели"
-        await interaction.followup.send(embed=embed("✦ Готово", done, config.COLOR_OK), ephemeral=True)
+        await interaction.followup.send(embed=embed("🕸 готово", done, config.COLOR_OK), ephemeral=True)
 
 
     # ── очистка старого ──
@@ -247,14 +245,14 @@ class Setup(commands.Cog):
             if isinstance(ch, discord.CategoryChannel):
                 if ch.name in layout_cats:
                     continue
-            elif ch.id in keep_ids or ch.name.startswith("🎫・") or ch in protected:
+            elif ch.id in keep_ids or ch.name.startswith("🎫┃") or ch in protected:
                 continue
             doomed.append(ch)
         # категории удаляем только если в них не осталось нужных каналов
         doomed = [c for c in doomed if not isinstance(c, discord.CategoryChannel)
                   or all(sub in doomed for sub in c.channels)]
         if not doomed:
-            return await interaction.response.send_message("Лишнего нет ✦", ephemeral=True)
+            return await interaction.response.send_message("Лишнего нет 🕷", ephemeral=True)
 
         listing = "\n".join(f"• {'📁' if isinstance(c, discord.CategoryChannel) else '#'} {c.name}" for c in doomed)
         view = ConfirmView(interaction.user)
@@ -277,7 +275,7 @@ class Setup(commands.Cog):
         if failed:
             text += "\nНе смог удалить (системные каналы сообщества?): " + ", ".join(failed)
         try:
-            await interaction.edit_original_response(content=None, embed=embed("✦ Чисто", text, config.COLOR_OK), view=None)
+            await interaction.edit_original_response(content=None, embed=embed("🕸 чисто", text, config.COLOR_OK), view=None)
         except discord.HTTPException:
             pass  # канал, где вызвали команду, тоже удалён
 

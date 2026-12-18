@@ -54,9 +54,9 @@ class Levels(commands.Cog):
                 got = role
         where = get_channel(member.guild, "commands") or channel
         if where:
-            text = f"✦ {member.mention} поднялся до **{after} уровня**!"
+            text = config.LEVEL_UP_TEXT.format(mention=member.mention, level=after)
             if got:
-                text += f"\nНовая роль: {got.mention} 🌙"
+                text += f"\nновая роль: {got.mention}"
             await where.send(embed=embed(description=text),
                              allowed_mentions=discord.AllowedMentions(users=True, roles=False))
 
@@ -78,7 +78,7 @@ class Levels(commands.Cog):
         lvl, cur, total = level_of(xp)
         ranking = sorted(store.data["xp"].items(), key=lambda kv: kv[1]["xp"], reverse=True)
         place = next((i for i, (uid, _) in enumerate(ranking, 1) if uid == str(user.id)), "—")
-        e = embed(f"✦ {user.display_name}",
+        e = embed(f"🕷 {user.display_name}",
                   f"**Уровень {lvl}** · место **#{place}**\n`{bar(cur, total)}` {cur}/{total} XP\n"
                   f"Всего опыта: {xp}")
         e.set_thumbnail(url=user.display_avatar.url)
@@ -92,7 +92,7 @@ class Levels(commands.Cog):
         lines = [f"{medals[i]} <@{uid}> — ур. {level_of(d['xp'])[0]} · {d['xp']} XP"
                  for i, (uid, d) in enumerate(ranking)]
         await interaction.response.send_message(
-            embed=embed("🏆 Топ Himora", "\n".join(lines) or "Пока пусто — пиши в чат!"),
+            embed=embed("🕸 топ himora", "\n".join(lines) or "пока пусто. тишина"),
             allowed_mentions=discord.AllowedMentions.none())
 
     @app_commands.command(description="Ежедневный бонус опыта")
@@ -102,9 +102,9 @@ class Levels(commands.Cog):
         left = u["daily"] + DAY - time.time()
         if left > 0:
             h, m = int(left // 3600), int(left % 3600 // 60)
-            return await interaction.response.send_message(f"⏳ Следующий бонус через {h} ч {m} мин", ephemeral=True)
+            return await interaction.response.send_message(f"⏳ рано. следующий через {h} ч {m} мин", ephemeral=True)
         u["daily"] = time.time()
-        await interaction.response.send_message(embed=embed(description=f"🎁 {interaction.user.mention} забрал **+{DAILY_XP} XP**"))
+        await interaction.response.send_message(embed=embed(description=f"🕯 {interaction.user.mention} забрал **+{DAILY_XP} xp**"))
         await self.give(interaction.user, DAILY_XP, interaction.channel)
 
 

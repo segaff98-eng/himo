@@ -11,25 +11,25 @@ class VerifyView(discord.ui.View):
     def __init__(self) -> None:
         super().__init__(timeout=None)
 
-    @discord.ui.button(label="Принимаю правила", emoji="💜", style=discord.ButtonStyle.primary,
+    @discord.ui.button(label="Принимаю правила", emoji="🕷", style=discord.ButtonStyle.danger,
                        custom_id="himora:verify")
     async def verify(self, interaction: discord.Interaction, _button: discord.ui.Button) -> None:
         role = get_role(interaction.guild, "member")
         if role is None:
             return await interaction.response.send_message("Роль участника не найдена — попроси админа сделать /setup.", ephemeral=True)
         if role in interaction.user.roles:
-            return await interaction.response.send_message("Ты уже участник ✦", ephemeral=True)
+            return await interaction.response.send_message("ты уже свой 🕸", ephemeral=True)
         await interaction.user.add_roles(role, reason="Принял правила")
         chat = get_channel(interaction.guild, "chat")
         await interaction.response.send_message(
-            f"Добро пожаловать 💜 Сервер открыт" + (f" — залетай в {chat.mention}" if chat else ""), ephemeral=True)
+            config.VERIFIED_TEXT + (f" — залетай в {chat.mention}" if chat else ""), ephemeral=True)
 
 
 class RolesSelect(discord.ui.Select):
     def __init__(self) -> None:
         options = [discord.SelectOption(label=name.split(" ", 1)[-1], value=key, emoji=emoji, description=desc)
                    for key, (name, emoji, desc) in config.SELF_ROLES.items()]
-        super().__init__(custom_id="himora:roles", placeholder="✦ Выбери роли…",
+        super().__init__(custom_id="himora:roles", placeholder="🕸 выбери, кто ты…",
                          min_values=0, max_values=len(options), options=options)
 
     async def callback(self, interaction: discord.Interaction) -> None:
@@ -62,7 +62,7 @@ class RolesView(discord.ui.View):
         self.add_item(RolesSelect())
 
 
-class EmbedModal(discord.ui.Modal, title="✦ Красивое сообщение"):
+class EmbedModal(discord.ui.Modal, title="🕷 Красивое сообщение"):
     head = discord.ui.TextInput(label="Заголовок", max_length=256, required=False)
     body = discord.ui.TextInput(label="Текст", style=discord.TextStyle.paragraph, max_length=4000)
     image = discord.ui.TextInput(label="Ссылка на картинку (необязательно)", required=False)
@@ -72,7 +72,7 @@ class EmbedModal(discord.ui.Modal, title="✦ Красивое сообщени�
         if self.image.value:
             e.set_image(url=self.image.value)
         await interaction.channel.send(embed=e)
-        await interaction.response.send_message("Отправил ✦", ephemeral=True)
+        await interaction.response.send_message("Отправил 🕷", ephemeral=True)
 
 
 class Community(commands.Cog):
@@ -94,9 +94,8 @@ class Community(commands.Cog):
             return
         rules = get_channel(guild, "rules")
         e = embed(description=(
-            f"### ✦ {member.mention}, добро пожаловать в {config.SERVER_NAME}\n"
-            f"Ты у нас **#{guild.member_count}** 💜\n"
-            + (f"Начни с {rules.mention} — там кнопка, которая откроет сервер." if rules else "")))
+            config.JOIN_TEXT.format(mention=member.mention, count=guild.member_count)
+            + (f"\nначни с {rules.mention}" if rules else "")))
         e.set_thumbnail(url=member.display_avatar.url)
         await channel.send(content=member.mention, embed=e,
                            allowed_mentions=discord.AllowedMentions(users=True))
@@ -107,7 +106,7 @@ class Community(commands.Cog):
     async def serverinfo(self, interaction: discord.Interaction) -> None:
         g = interaction.guild
         humans = sum(not m.bot for m in g.members)
-        e = embed(f"✦ {g.name}")
+        e = embed(f"🕷 {g.name}")
         if g.icon:
             e.set_thumbnail(url=g.icon.url)
         e.add_field(name="Участники", value=f"{humans} 👤 · {g.member_count - humans} 🤖")
@@ -120,7 +119,7 @@ class Community(commands.Cog):
     @app_commands.command(description="Показать аватарку")
     async def avatar(self, interaction: discord.Interaction, user: discord.Member | None = None) -> None:
         user = user or interaction.user
-        e = embed(f"✦ {user.display_name}")
+        e = embed(f"🕷 {user.display_name}")
         e.set_image(url=user.display_avatar.with_size(1024).url)
         await interaction.response.send_message(embed=e)
 

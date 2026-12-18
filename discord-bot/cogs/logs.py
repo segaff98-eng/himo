@@ -21,8 +21,8 @@ class Logs(commands.Cog):
         guild = message.guild
         edits, ideas = get_channel(guild, "edits"), get_channel(guild, "ideas")
         if edits and message.channel.id == edits.id:
-            await message.add_reaction("💜")
-            await message.add_reaction("🔥")
+            await message.add_reaction("🖤")
+            await message.add_reaction("🩸")
             await message.create_thread(name=f"💬 {message.author.display_name} · отзывы", auto_archive_duration=4320)
         elif ideas and message.channel.id == ideas.id:
             await message.add_reaction("👍")
