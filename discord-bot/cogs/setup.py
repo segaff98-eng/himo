@@ -44,7 +44,7 @@ def build_overwrites(guild: discord.Guild, access: str, readonly: bool = False):
     else:
         ow[everyone] = discord.PermissionOverwrite(view_channel=True)
 
-    for staff in (mod, admin):
+    for staff in (mod, admin, get_role(guild, "owner")):
         if staff:
             ow[staff] = discord.PermissionOverwrite(**ALLOW)
 
@@ -53,6 +53,50 @@ def build_overwrites(guild: discord.Guild, access: str, readonly: bool = False):
         if member and member in ow:
             ow[member].update(send_messages=False)
     return ow
+
+
+def build_panels(ch, icon_url=None) -> list:
+    """Панели сервера: [(ключ канала, embeds, view)]. ch(key) → упоминание канала."""
+    panels = []
+
+    hello = embed(config.WELCOME_TITLE, config.WELCOME_TEXT)
+    hello.add_field(name="i. правила", value=f"прочитай {ch('rules')} и нажми кнопку", inline=True)
+    hello.add_field(name="ii. роли", value=f"выбери себя в {ch('roles')}", inline=True)
+    hello.add_field(name="iii. говори", value=f"дальше — {ch('chat')}", inline=True)
+    hello.add_field(name="🕸 где что", inline=False, value=(
+        f"{ch('edits')} — твои эдиты из himo\n"
+        f"{ch('music')} — что играет в наушниках\n"
+        f"{ch('ideas')} — идеи треков и фич, с голосованием\n"
+        f"{ch('tickets')} — если что-то не так\n"
+        f"**🕸 создать комнату** — свой голосовой, исчезает, когда все уйдут\n"
+        f"{ch('commands')} — `/rank` `/daily` `/ship` `/шар` `/опрос`"))
+    if icon_url:
+        hello.set_thumbnail(url=icon_url)
+    panels.append(("welcome", [hello], None))
+
+    rules = embed("⛓ правила", color=config.COLOR_DARK)
+    for i, (title, text) in enumerate(config.RULES, 1):
+        rules.add_field(name=f"{i}. {title}", value=text, inline=False)
+    rules.add_field(name="\u200b", value="нарушение → предупреждение → тайм-аут → бан.\n"
+                    "незнание правил не освобождает.", inline=False)
+    if config.VERIFICATION:
+        rules.description = "прочитал — нажми кнопку внизу. остальное откроется."
+    panels.append(("rules", [rules], VerifyView() if config.VERIFICATION else None))
+
+    roles = embed("🥀 кто ты",
+                  "\n".join(f"{e} **{n.split(' ', 1)[-1]}** — {d}" for n, e, d in config.SELF_ROLES.values())
+                  + "\n\nменять можно сколько угодно. пустой выбор снимает всё.")
+    lvl = embed("🩸 уровни",
+                "\n".join(f"`lv.{l:>2}` → **{n}**" for l, (n, _) in sorted(config.LEVEL_ROLES.items()))
+                + "\n\nопыт капает за сообщения. свой — `/rank`, топ — `/top`.",
+                color=config.COLOR_DARK)
+    panels.append(("roles", [roles, lvl], RolesView()))
+
+    tickets = embed("⛓ тикеты",
+                    "жалоба, вопрос к админам или сотрудничество.\n"
+                    "нажми кнопку — откроется закрытый канал. видят только ты и надзор.")
+    panels.append(("tickets", [tickets], TicketPanelView()))
+    return panels
 
 
 class Setup(commands.Cog):
@@ -71,7 +115,7 @@ class Setup(commands.Cog):
 
     async def setup_roles(self, guild: discord.Guild, log: list[str]) -> None:
         ordered = []
-        for key in ("admin", "mod", "editor"):
+        for key in ("owner", "admin", "mod", "editor"):
             r = config.ROLES[key]
             role, new = await self.ensure_role(guild, r["name"], r["color"], r["hoist"], ROLE_PERMS[r["perms"]])
             ordered.append(role); log += [f"роль {role.name}"] if new else []
@@ -145,44 +189,8 @@ class Setup(commands.Cog):
 
     async def setup_panels(self, guild: discord.Guild) -> None:
         ch = lambda k: (c.mention if (c := get_channel(guild, k)) else f"#{k}")
-
-        hello = embed(config.WELCOME_TITLE, config.WELCOME_TEXT)
-        hello.add_field(name="i. правила", value=f"прочитай {ch('rules')} и нажми кнопку", inline=True)
-        hello.add_field(name="ii. роли", value=f"выбери себя в {ch('roles')}", inline=True)
-        hello.add_field(name="iii. говори", value=f"дальше — {ch('chat')}", inline=True)
-        hello.add_field(name="🕸 где что", inline=False, value=(
-            f"{ch('edits')} — твои эдиты из himo\n"
-            f"{ch('music')} — что играет в наушниках\n"
-            f"{ch('ideas')} — идеи треков и фич, с голосованием\n"
-            f"{ch('tickets')} — если что-то не так\n"
-            f"**🕸 создать комнату** — свой голосовой, исчезает, когда все уйдут\n"
-            f"{ch('commands')} — `/rank` `/daily` `/ship` `/шар` `/опрос`"))
-        if guild.icon:
-            hello.set_thumbnail(url=guild.icon.url)
-        await self.post_panel(guild, "welcome", [hello])
-
-        rules = embed("⛓ правила", color=config.COLOR_DARK)
-        for i, (title, text) in enumerate(config.RULES, 1):
-            rules.add_field(name=f"{i}. {title}", value=text, inline=False)
-        rules.add_field(name="\u200b", value="нарушение → предупреждение → тайм-аут → бан.\n"
-                        "незнание правил не освобождает.", inline=False)
-        if config.VERIFICATION:
-            rules.description = "прочитал — нажми кнопку внизу. остальное откроется."
-        await self.post_panel(guild, "rules", [rules], VerifyView() if config.VERIFICATION else None)
-
-        roles = embed("🥀 кто ты",
-                      "\n".join(f"{e} **{n.split(' ', 1)[-1]}** — {d}" for n, e, d in config.SELF_ROLES.values())
-                      + "\n\nменять можно сколько угодно. пустой выбор снимает всё.")
-        lvl = embed("🩸 уровни",
-                    "\n".join(f"`lv.{l:>2}` → **{n}**" for l, (n, _) in sorted(config.LEVEL_ROLES.items()))
-                    + "\n\nопыт капает за сообщения. свой — `/rank`, топ — `/top`.",
-                    color=config.COLOR_DARK)
-        await self.post_panel(guild, "roles", [roles, lvl], RolesView())
-
-        tickets = embed("⛓ тикеты",
-                        "жалоба, вопрос к админам или сотрудничество.\n"
-                        "нажми кнопку — откроется закрытый канал. видят только ты и надзор.")
-        await self.post_panel(guild, "tickets", [tickets], TicketPanelView())
+        for key, embeds, view in build_panels(ch, guild.icon.url if guild.icon else None):
+            await self.post_panel(guild, key, embeds, view)
 
     @app_commands.command(name="setup", description="Собрать/обновить оформление сервера по шаблону Himora")
     @app_commands.describe(himo_icon="Поставить иконку Himo аватаркой сервера")
@@ -207,6 +215,10 @@ class Setup(commands.Cog):
                     await asyncio.sleep(0.3)
             if given:
                 log.append(f"выдал роли {given} участникам")
+            owner_role = get_role(guild, "owner")
+            if owner_role and guild.owner and owner_role not in guild.owner.roles and owner_role < guild.me.top_role:
+                await guild.owner.add_roles(owner_role, reason="владелец сервера")
+                log.append(f"{owner_role.name} → {guild.owner.display_name}")
 
             edits = {}
             if himo_icon and ICON.exists():
@@ -226,6 +238,24 @@ class Setup(commands.Cog):
         done = "\n".join(f"• {x}" for x in log[:40]) or "всё уже было на месте — обновил права и панели"
         await interaction.followup.send(embed=embed("🕸 готово", done, config.COLOR_OK), ephemeral=True)
 
+
+    @app_commands.command(name="правая_рука", description="Выдать или снять роль правой руки (только владелец)")
+    @app_commands.guild_only()
+    async def right_hand(self, interaction: discord.Interaction, user: discord.Member) -> None:
+        guild = interaction.guild
+        if interaction.user.id != guild.owner_id:
+            return await interaction.response.send_message("только владелец сервера.", ephemeral=True)
+        role = get_role(guild, "admin")
+        if role is None:
+            return await interaction.response.send_message("сначала /setup", ephemeral=True)
+        if role in user.roles:
+            await user.remove_roles(role, reason="снял владелец")
+            text = f"{role.mention} снята с {user.mention}"
+        else:
+            await user.add_roles(role, reason="выдал владелец")
+            text = f"{user.mention} теперь {role.mention}"
+        await interaction.response.send_message(embed=embed(description=text),
+                                                allowed_mentions=discord.AllowedMentions.none())
 
     # ── очистка старого ──
     @app_commands.command(name="cleanup", description="Удалить старые каналы, которых нет в новой структуре")

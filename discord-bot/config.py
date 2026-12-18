@@ -24,9 +24,10 @@ XP_COOLDOWN = 60  # секунд между начислениями одном�
 # ── Роли ─────────────────────────────────────────────────────────────
 # perms: admin | mod | none
 ROLES = {
-    "admin":  {"name": "🩸 создатель",  "color": 0xEB2337, "hoist": True,  "perms": "admin"},
-    "mod":    {"name": "⛓ надзор",      "color": 0xA3162A, "hoist": True,  "perms": "mod"},
-    "editor": {"name": "🕷 эдитор",     "color": 0xD9D9DE, "hoist": True,  "perms": "none"},
+    "owner":  {"name": "🕷 создатель",   "color": 0xFF1F3D, "hoist": True,  "perms": "admin"},  # ты
+    "admin":  {"name": "🩸 правая рука", "color": 0xC41E33, "hoist": True,  "perms": "admin"},  # близкий друг
+    "mod":    {"name": "⛓ надзор",      "color": 0x8A1626, "hoist": True,  "perms": "mod"},
+    "editor": {"name": "🎬 эдитор",     "color": 0xD9D9DE, "hoist": True,  "perms": "none"},
     "bots":   {"name": "🤖 боты",       "color": 0x3A3A42, "hoist": False, "perms": "none"},
     "member": {"name": "🖤 свои",       "color": 0x000000, "hoist": False, "perms": "none"},
 }
